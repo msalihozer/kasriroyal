@@ -68,22 +68,9 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
         return () => observer.disconnect();
     }, []);
 
-    // Initial scroll to middle
+    // Initial check for active index without scrolling the window
     useEffect(() => {
-        if (scrollRef.current && data.items && data.items.length > 0) {
-            const container = scrollRef.current;
-            const middleIndex = Math.floor(data.items.length / 2);
-            const items = Array.from(container.children) as HTMLElement[];
-            
-            if (items[middleIndex]) {
-                // Use setTimeout to ensure the DOM is fully painted and stable
-                setTimeout(() => {
-                    // Native browser API to center the element horizontally
-                    items[middleIndex].scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
-                    setActiveIndex(middleIndex);
-                }, 150);
-            }
-        }
+        handleScroll();
     }, [data.items]);
 
     return (
