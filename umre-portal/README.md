@@ -40,14 +40,6 @@ Bu proje Next.js, NestJS, Prisma ve Docker kullanılarak geliştirilmiş bir Umr
    pnpm dev
    ```
 
-## Uygulamalar
-
-- **Web Sitesi**: [http://localhost:3000](http://localhost:3000)
-- **Admin Paneli**: [http://localhost:3001](http://localhost:3001)
-  - **Email**: admin@site.com
-  - **Şifre**: Admin123!
-- **API**: [http://localhost:4000](http://localhost:4000)
-  - **Swagger Dokümantasyonu**: [http://localhost:4000/api/docs](http://localhost:4000/api/docs)
 
 ## Proje Yapısı
 
