@@ -110,8 +110,9 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
                     >
                         {data.items.map((tour: any, idx: number) => {
                             const isActive = idx === activeIndex;
-                            const startDate = tour.startDates?.[0]
-                                ? new Date(tour.startDates[0]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })
+                            const rawStartDate = tour.startDate || tour.startDates?.[0];
+                            const startDate = rawStartDate
+                                ? new Date(rawStartDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' })
                                 : 'Tarih Sorunuz';
 
                             const coverImage = tour.thumbnailUrl || (tour.gallery && Array.isArray(tour.gallery) && tour.gallery.length > 0 ? tour.gallery[0] : null);
@@ -133,7 +134,7 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
                                             draggable={false}
                                         />
                                         <div className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm px-2 py-1 rounded-full text-[9px] md:text-[10px] font-bold text-[#bda569] uppercase tracking-widest shadow-sm">
-                                            {tour.category?.name || 'UMRE'}
+                                            {tour.label?.trim() || tour.tourType?.name || tour.category?.name || 'UMRE'}
                                         </div>
                                     </div>
 

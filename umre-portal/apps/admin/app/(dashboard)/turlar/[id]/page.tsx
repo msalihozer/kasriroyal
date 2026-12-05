@@ -130,7 +130,7 @@ export default function TourFormPage({ params }: { params: { id: string } }) {
                     arrivalLocation: data.arrivalLocation || '',
                     returnArrivalLocation: data.returnArrivalLocation || '',
                     locationStays: data.locationStays || [],
-                    pricing: data.pricing || { single: '', double: '', triple: '', child_0_2: '', child_3_6: '', child_7_11: '' },
+                    pricing: data.pricing || { single: '', double: '', triple: '', quad: '', child_0_2: '', child_3_6: '', child_7_11: '' },
                     shortDescription: data.shortDescription || '',
                     itinerary: data.itinerary || [],
                     excludedText: data.excludedText || '', // Added

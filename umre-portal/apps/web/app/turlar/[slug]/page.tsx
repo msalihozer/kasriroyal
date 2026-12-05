@@ -25,7 +25,7 @@ async function getTour(slug: string) {
 
 async function getLocations() {
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/locations`, { next: { revalidate: 3600 } });
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/locations`, { next: { revalidate: 60 } });
         if (res.ok) return await res.json();
     } catch (err) {
         console.error(err);
@@ -91,6 +91,33 @@ export default async function TourDetailPage({ params }: { params: { slug: strin
         return acc;
     }, {});
 
+    const validLocationStays = Array.isArray(tour.locationStays)
+        ? tour.locationStays.filter((stay: any) => stay && stay.locationId && locationMap[stay.locationId])
+        : [];
+
+    const effectiveStays = validLocationStays.length > 0
+        ? validLocationStays
+        : (() => {
+            if (!Array.isArray(tour.itinerary) || tour.itinerary.length === 0) return [];
+            const sorted = [...tour.itinerary].sort((a: any, b: any) => (a.day ?? 0) - (b.day ?? 0));
+            const grouped: { locationId: string; nights: number; locationName?: string }[] = [];
+            for (const item of sorted) {
+                const locId = item.locationId || item.hotel?.locationId;
+                if (!locId) continue;
+                const existing = grouped.find((g) => g.locationId === locId);
+                if (existing) {
+                    existing.nights += 1;
+                } else {
+                    grouped.push({
+                        locationId: locId,
+                        nights: 1,
+                        locationName: item.location?.name || locationMap[locId]
+                    });
+                }
+            }
+            return grouped.filter((g) => g.locationName || locationMap[g.locationId]);
+        })();
+
 
     // Safe URL resolver
 
@@ -98,7 +125,8 @@ export default async function TourDetailPage({ params }: { params: { slug: strin
     const formatDate = (dateString?: string) => {
         if (!dateString) return null;
         const d = new Date(dateString);
-        return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+        if (isNaN(d.getTime())) return null;
+        return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
     };
 
     const startDate = formatDate(tour.startDate);
@@ -109,9 +137,9 @@ export default async function TourDetailPage({ params }: { params: { slug: strin
         <div className="bg-gray-50 min-h-screen pb-20">
             {/* Hero Section */}
             <div className="relative h-[60vh] bg-gray-900 border-b-222">
-                {tour.gallery && tour.gallery.length > 0 ? (
+                {(tour.gallery && tour.gallery.length > 0) || tour.thumbnailUrl ? (
                     <Image
-                        src={getImageUrl(tour.gallery[0]) || '/images/placeholder-tour.jpg'}
+                        src={getImageUrl(tour.gallery?.[0] || tour.thumbnailUrl) || '/images/placeholder-tour.jpg'}
                         alt={tour.title}
                         fill
                         sizes="100vw"
@@ -263,25 +291,23 @@ export default async function TourDetailPage({ params }: { params: { slug: strin
                         )}
 
                         {/* Location Stays Breakdown */}
-                        {tour.locationStays && Array.isArray(tour.locationStays) && tour.locationStays.length > 0 && (
+                        {effectiveStays.length > 0 && (
                             <div className="bg-white rounded-xl shadow-lg p-6">
                                 <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
                                     <MapPin className="text-primary-600" /> Konaklama Bilgileri
                                 </h3>
                                 <div className="flex flex-wrap gap-4">
-                                    {tour.locationStays
-                                        .filter((stay: any) => stay.locationId && locationMap[stay.locationId])
-                                        .map((stay: any, idx: number) => (
-                                            <div key={idx} className="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
-                                                <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
-                                                    {stay.nights}
-                                                </div>
-                                                <div>
-                                                    <div className="text-xs text-gray-500 uppercase font-semibold">Gece</div>
-                                                    <div className="font-bold text-gray-900">{locationMap[stay.locationId]}</div>
-                                                </div>
+                                    {effectiveStays.map((stay: any, idx: number) => (
+                                        <div key={idx} className="flex items-center gap-3 bg-blue-50 px-4 py-3 rounded-lg border border-blue-100">
+                                            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">
+                                                {stay.nights}
                                             </div>
-                                        ))}
+                                            <div>
+                                                <div className="text-xs text-gray-500 uppercase font-semibold">Gece</div>
+                                                <div className="font-bold text-gray-900">{locationMap[stay.locationId] || stay.locationName}</div>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         )}

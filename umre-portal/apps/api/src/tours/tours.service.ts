@@ -16,11 +16,16 @@ export class ToursService {
         const cached = await this.cacheManager.get(cacheKey) as any;
         if (cached) return cached;
 
-        const { category, date, days, q, page = 1, featured, minPrice, maxPrice, type } = query;
-        const take = 10;
-        const skip = (page - 1) * take;
+        const { category, date, days, q, page = 1, limit, featured, minPrice, maxPrice, type, status } = query;
+        const take = limit ? Number(limit) : undefined;
+        const skip = take ? (Number(page) - 1) * take : undefined;
 
-        const where: any = { status: 'published' };
+        const where: any = {};
+        if (status && status !== 'all') {
+            where.status = status;
+        } else if (!status) {
+            where.status = 'published';
+        }
         if (featured) where.isFeatured = true;
         
         // Fix relation filtering: use is: { slug: ... } instead of direct assignment
@@ -28,14 +33,23 @@ export class ToursService {
         if (type) where.tourType = { is: { slug: type } };
         
         if (days) where.durationDays = Number(days);
-        // Date and Price filtering logic...
+        if (date) {
+            const parsedDate = new Date(date);
+            if (!isNaN(parsedDate.getTime())) {
+                where.startDate = { gte: parsedDate };
+            }
+        }
+        if (minPrice || maxPrice) {
+            where.priceFrom = {};
+            if (minPrice) where.priceFrom.gte = Number(minPrice);
+            if (maxPrice) where.priceFrom.lte = Number(maxPrice);
+        }
         if (q) where.title = { contains: q, mode: 'insensitive' };
 
         const [tours, total] = await Promise.all([
             this.prisma.tour.findMany({
                 where,
-                take,
-                skip,
+                ...(take !== undefined ? { take, skip } : {}),
                 include: {
                     category: true,
                     tourType: true,
@@ -43,8 +57,10 @@ export class ToursService {
                     airlines: true,
                     itinerary: {
                         include: {
+                            location: true,
                             hotel: true
-                        }
+                        },
+                        orderBy: { day: 'asc' }
                     }
                 },
                 orderBy: { createdAt: 'desc' },
@@ -52,7 +68,7 @@ export class ToursService {
             this.prisma.tour.count({ where }),
         ]);
 
-        const result = { data: tours, total, page: Number(page), lastPage: Math.ceil(total / take) };
+        const result = { data: tours, total, page: Number(page), lastPage: take ? Math.ceil(total / take) : 1 };
         await this.cacheManager.set(cacheKey, result);
         return result;
     }

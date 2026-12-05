@@ -20,7 +20,9 @@ async function getTours(searchParams: any) {
     if (searchParams.type) params.append('type', searchParams.type);
     if (searchParams.minPrice) params.append('minPrice', searchParams.minPrice);
     if (searchParams.maxPrice) params.append('maxPrice', searchParams.maxPrice);
-    // Note: Month filtering might need client-side or specific API support if not implemented
+    if (searchParams.days) params.append('days', searchParams.days);
+    if (searchParams.date) params.append('date', searchParams.date);
+    if (searchParams.q) params.append('q', searchParams.q);
 
     try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/tours?${params.toString()}`, {
@@ -28,7 +30,15 @@ async function getTours(searchParams: any) {
         });
         if (res.ok) {
             const data = await res.json();
-            return data.data || [];
+            let list = data.data || [];
+            if (searchParams.month) {
+                const targetMonth = Number(searchParams.month);
+                list = list.filter((t: any) => {
+                    const d = t.startDate ? new Date(t.startDate) : null;
+                    return d && !isNaN(d.getTime()) && d.getMonth() + 1 === targetMonth;
+                });
+            }
+            return list;
         }
     } catch (err) {
         console.error(err);
@@ -38,7 +48,7 @@ async function getTours(searchParams: any) {
 
 async function getTourTypes() {
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/tour-types`, { next: { revalidate: 3600 } });
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/tour-types`, { next: { revalidate: 60 } });
         if (res.ok) return await res.json();
     } catch (err) {
         console.error(err);
@@ -48,7 +58,7 @@ async function getTourTypes() {
 
 async function getLocations() {
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/locations`, { next: { revalidate: 3600 } });
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/api/locations`, { next: { revalidate: 60 } });
         if (res.ok) return await res.json();
     } catch (err) {
         console.error(err);
