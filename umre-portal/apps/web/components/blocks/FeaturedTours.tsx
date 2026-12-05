@@ -8,7 +8,9 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
     const scrollRef = useRef<HTMLDivElement>(null);
     const ctaRef = useRef<HTMLDivElement>(null);
     const [isVisible, setIsVisible] = useState(false);
-    const [activeIndex, setActiveIndex] = useState(0);
+    const [activeIndex, setActiveIndex] = useState(() =>
+        data.items && data.items.length > 0 ? Math.floor(data.items.length / 2) : 0
+    );
 
     if (!data.items || data.items.length === 0) return null;
 
@@ -68,9 +70,27 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
         return () => observer.disconnect();
     }, []);
 
-    // Initial check for active index without scrolling the window
+    // Center the middle tour card horizontally without scrolling the page vertically
     useEffect(() => {
-        handleScroll();
+        if (!scrollRef.current || !data.items || data.items.length === 0) return;
+
+        const container = scrollRef.current;
+        const middleIndex = Math.floor(data.items.length / 2);
+
+        const rafId = requestAnimationFrame(() => {
+            const targetItem = container.children[middleIndex] as HTMLElement | undefined;
+            if (!targetItem) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const itemRect = targetItem.getBoundingClientRect();
+            const itemCenterInScroll = (itemRect.left - containerRect.left) + container.scrollLeft + (itemRect.width / 2);
+            const targetScrollLeft = itemCenterInScroll - (containerRect.width / 2);
+
+            container.scrollLeft = Math.max(0, targetScrollLeft);
+            setActiveIndex(middleIndex);
+        });
+
+        return () => cancelAnimationFrame(rafId);
     }, [data.items]);
 
     return (
