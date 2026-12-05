@@ -77,19 +77,22 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
         const container = scrollRef.current;
         const middleIndex = Math.floor(data.items.length / 2);
 
-        const rafId = requestAnimationFrame(() => {
+        const centerMiddle = () => {
             const targetItem = container.children[middleIndex] as HTMLElement | undefined;
             if (!targetItem) return;
 
-            const containerRect = container.getBoundingClientRect();
-            const itemRect = targetItem.getBoundingClientRect();
-            const itemCenterInScroll = (itemRect.left - containerRect.left) + container.scrollLeft + (itemRect.width / 2);
-            const targetScrollLeft = itemCenterInScroll - (containerRect.width / 2);
-
+            const targetScrollLeft = targetItem.offsetLeft - (container.clientWidth - targetItem.offsetWidth) / 2;
+            const prevSnap = container.style.scrollSnapType;
+            container.style.scrollSnapType = 'none';
             container.scrollLeft = Math.max(0, targetScrollLeft);
             setActiveIndex(middleIndex);
-        });
 
+            requestAnimationFrame(() => {
+                container.style.scrollSnapType = prevSnap;
+            });
+        };
+
+        const rafId = requestAnimationFrame(centerMiddle);
         return () => cancelAnimationFrame(rafId);
     }, [data.items]);
 
@@ -125,7 +128,7 @@ export default function FeaturedTours({ data }: { data: { title?: string, items:
                     <div
                         ref={scrollRef}
                         onScroll={handleScroll}
-                        className="flex gap-6 overflow-x-auto pb-16 pt-8 px-[10vw] md:px-[calc(50%-180px)] snap-x snap-mandatory hide-scrollbar"
+                        className="relative flex gap-6 overflow-x-auto pb-16 pt-8 px-[10vw] md:px-[calc(50%-180px)] snap-x snap-mandatory hide-scrollbar"
                         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                     >
                         {data.items.map((tour: any, idx: number) => {
